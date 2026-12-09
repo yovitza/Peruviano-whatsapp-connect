@@ -2,12 +2,152 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Peruviano WhatsApp Integration</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Peruviano WhatsApp Integration</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f4f2;
+      text-align: center;
+      padding: 40px 20px;
+    }
+
+    .container {
+      max-width: 500px;
+      margin: auto;
+      background: white;
+      padding: 35px;
+      border-radius: 15px;
+      box-shadow: 0 4px 15px #00000015;
+    }
+
+    h1 { color: #128C7E; }
+
+    button {
+      background: #1877F2;
+      color: white;
+      border: none;
+      padding: 16px 25px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      background: #999;
+      cursor: not-allowed;
+    }
+
+    #status {
+      margin-top: 20px;
+      color: #555;
+    }
+  </style>
 </head>
+
 <body>
-    <h1>Peruviano Store</h1>
-    <h2>WhatsApp Business Integration</h2>
-    <p>Sales Assistant - WhatsApp Coexistence</p>
+
+<div class="container">
+  <h1>Peruviano Store</h1>
+  <h2>WhatsApp Business Integration</h2>
+
+  <p>Connect your existing WhatsApp Business account
+     to the Peruviano AI Sales Assistant.</p>
+
+  <p>Keep your existing phone number and continue
+     using the WhatsApp Business App.</p>
+
+  <button id="connectButton"
+          onclick="launchWhatsAppSignup()"
+          disabled>
+    Connect WhatsApp Business
+  </button>
+
+  <p id="status">Loading Facebook SDK...</p>
+</div>
+
+<script>
+  const APP_ID = '1895411664978696';
+  const CONFIG_ID = '2194400934524019';
+
+  function setStatus(message) {
+    document.getElementById('status').textContent = message;
+  }
+
+  window.fbAsyncInit = function () {
+    FB.init({
+      appId: APP_ID,
+      autoLogAppEvents: false,
+      xfbml: false,
+      version: 'v27.0'
+    });
+
+    document.getElementById('connectButton').disabled = false;
+    setStatus('Ready to connect.');
+  };
+
+  window.addEventListener('message', function (event) {
+    const allowedOrigins = [
+      'https://www.facebook.com',
+      'https://web.facebook.com'
+    ];
+
+    if (!allowedOrigins.includes(event.origin)) {
+      return;
+    }
+
+    try {
+      const data = typeof event.data === 'string'
+        ? JSON.parse(event.data)
+        : event.data;
+
+      if (data.type !== 'WA_EMBEDDED_SIGNUP') {
+        return;
+      }
+
+      if (data.event ===
+          'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING') {
+        setStatus('Coexistence signup returned. Backend processing is still required.');
+      } else if (data.event === 'FINISH') {
+        setStatus('Signup returned. Coexistence is not yet confirmed.');
+      } else if (data.event === 'CANCEL') {
+        setStatus('Signup cancelled.');
+      } else if (data.event === 'ERROR') {
+        setStatus('Meta reported a signup error.');
+      }
+    } catch (error) {
+      // Ignore unrelated messages.
+    }
+  });
+
+  function launchWhatsAppSignup() {
+    setStatus('Opening Meta signup...');
+
+    FB.login(function (response) {
+      if (response.authResponse &&
+          response.authResponse.code) {
+        setStatus('Authorization received. Secure backend processing is required.');
+      } else {
+        setStatus('Authorization was not completed.');
+      }
+    }, {
+      config_id: CONFIG_ID,
+      response_type: 'code',
+      override_default_response_type: true,
+      extras: {
+        setup: {},
+        featureType: 'whatsapp_business_app_onboarding',
+        sessionInfoVersion: '3'
+      }
+    });
+  }
+</script>
+
+<script async defer crossorigin="anonymous"
+  src="https://connect.facebook.net/en_US/sdk.js">
+</script>
+
 </body>
 </html>
